@@ -10,7 +10,13 @@ from sqlalchemy.orm import Session
 from app.clock import Clock, get_clock
 from app.database import get_db
 from app.errors import AppError
-from app.schemas.event import Category, EventCreate, EventPublic, EventUpdate
+from app.schemas.event import (
+    AddSeatsRequest,
+    Category,
+    EventCreate,
+    EventPublic,
+    EventUpdate,
+)
 from app.security import get_current_user, require_admin
 from app.services.events import EventService
 
@@ -76,6 +82,20 @@ def search_events(
         min_price=min_price,
         max_price=max_price,
     )
+
+
+@router.post(
+    "/api/events/{event_id}/add-seats",
+    response_model=EventPublic,
+)
+def add_seats(
+    event_id: int,
+    data: AddSeatsRequest,
+    db: Session = Depends(get_db),
+    admin=Depends(require_admin),
+    clock: Clock = Depends(get_clock),
+) -> EventPublic:
+    return EventService(db, clock).add_seats(event_id, data.seats)
 
 
 @router.put("/api/events/{event_id}", response_model=EventPublic)
