@@ -19,6 +19,7 @@ htmlcov/
 # Node / frontend
 node_modules/
 dist/
+*.log
 
 # OS / editors
 .DS_Store
