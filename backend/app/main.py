@@ -5,13 +5,14 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 from app.errors import register_exception_handlers
-from app.routers import health
+from app.routers import auth, health
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Event Ticket Booking System")
     register_exception_handlers(app)
     app.include_router(health.router)
+    app.include_router(auth.router)
     return app
 
 
