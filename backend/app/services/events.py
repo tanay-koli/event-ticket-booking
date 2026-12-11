@@ -59,6 +59,27 @@ class EventService:
     def list_upcoming(self) -> list[Event]:
         return self.events.list_upcoming(self.clock.now())
 
+    def search(
+        self,
+        *,
+        q: str | None = None,
+        venue: str | None = None,
+        category: str | None = None,
+        date_from=None,
+        date_to=None,
+        min_price: int | None = None,
+        max_price: int | None = None,
+    ) -> list[Event]:
+        return self.events.search(
+            q=q,
+            venue=venue,
+            category=category,
+            date_from=date_from,
+            date_to=date_to,
+            min_price=min_price,
+            max_price=max_price,
+        )
+
     def update(self, event_id: int, data: EventUpdate) -> Event:
         event = self.events.get_by_id(event_id)
         if event is None:

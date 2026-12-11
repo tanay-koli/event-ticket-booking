@@ -28,6 +28,35 @@ class EventRepository:
         )
         return list(self.db.scalars(stmt).all())
 
+    def search(
+        self,
+        *,
+        q: str | None = None,
+        venue: str | None = None,
+        category: str | None = None,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
+        min_price: int | None = None,
+        max_price: int | None = None,
+    ) -> list[Event]:
+        stmt = select(Event)
+        if q:
+            stmt = stmt.where(Event.name.ilike(f"%{q}%"))
+        if venue:
+            stmt = stmt.where(Event.venue.ilike(f"%{venue}%"))
+        if category is not None:
+            stmt = stmt.where(Event.category == category)
+        if date_from is not None:
+            stmt = stmt.where(Event.starts_at >= date_from)
+        if date_to is not None:
+            stmt = stmt.where(Event.starts_at <= date_to)
+        if min_price is not None:
+            stmt = stmt.where(Event.ticket_price >= min_price)
+        if max_price is not None:
+            stmt = stmt.where(Event.ticket_price <= max_price)
+        stmt = stmt.order_by(Event.starts_at.asc(), Event.id.asc())
+        return list(self.db.scalars(stmt).all())
+
     def has_confirmed_bookings(self, event_id: int) -> bool:
         stmt = (
             select(func.count())
