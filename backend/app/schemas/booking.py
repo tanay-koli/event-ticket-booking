@@ -6,6 +6,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.event import EventPublic
+
 
 class BookingCreate(BaseModel):
     model_config = ConfigDict(extra="ignore")
@@ -25,3 +27,7 @@ class BookingPublic(BaseModel):
     booked_at: datetime
     status: str
     cancelled_at: datetime | None = None
+
+
+class BookingWithEvent(BookingPublic):
+    event: EventPublic
