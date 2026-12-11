@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { listEvents, searchEvents } from "../api/events";
+import BookingDialog from "../components/BookingDialog";
 import EventCard from "../components/EventCard";
 import { CATEGORY_OPTIONS } from "../lib/format";
 
@@ -15,7 +17,9 @@ const EMPTY_FILTERS = {
 };
 
 export default function Events() {
+  const navigate = useNavigate();
   const [events, setEvents] = useState([]);
+  const [selected, setSelected] = useState(null);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -220,12 +224,23 @@ export default function Events() {
             </p>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {events.map((event) => (
-                <EventCard key={event.id} event={event} />
+                <EventCard key={event.id} event={event} onBook={setSelected} />
               ))}
             </div>
           </>
         )}
       </div>
+
+      {selected && (
+        <BookingDialog
+          event={selected}
+          onClose={() => setSelected(null)}
+          onBooked={() => {
+            setSelected(null);
+            navigate("/bookings");
+          }}
+        />
+      )}
     </main>
   );
 }
