@@ -116,6 +116,16 @@ class EventService:
         self.db.refresh(event)
         return event
 
+    def add_seats(self, event_id: int, seats: int) -> Event:
+        event = self.events.get_by_id(event_id)
+        if event is None:
+            raise AppError("EVENT_NOT_FOUND", "Event not found", 404)
+        event.total_seats += seats
+        event.seats_available += seats
+        self.db.commit()
+        self.db.refresh(event)
+        return event
+
     def delete(self, event_id: int) -> None:
         event = self.events.get_by_id(event_id)
         if event is None:

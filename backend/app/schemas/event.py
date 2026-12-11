@@ -36,6 +36,12 @@ class EventUpdate(BaseModel):
     ticket_price: int | None = Field(default=None, ge=0)
 
 
+class AddSeatsRequest(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    seats: int = Field(strict=True, ge=1)
+
+
 class EventPublic(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
