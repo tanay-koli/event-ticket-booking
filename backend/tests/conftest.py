@@ -24,7 +24,9 @@ FIXED_NOW = datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc)
 @pytest.fixture()
 def engine(tmp_path):
     url = f"sqlite:///{tmp_path / 'test.db'}"
-    eng = create_engine(url, connect_args={"check_same_thread": False})
+    eng = create_engine(
+        url, connect_args={"check_same_thread": False, "timeout": 30}
+    )
     Base.metadata.create_all(bind=eng)
     yield eng
     Base.metadata.drop_all(bind=eng)
