@@ -2,16 +2,27 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, status
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.clock import Clock, get_clock
 from app.database import get_db
-from app.schemas.event import EventCreate, EventPublic, EventUpdate
+from app.errors import AppError
+from app.schemas.event import Category, EventCreate, EventPublic, EventUpdate
 from app.security import get_current_user, require_admin
 from app.services.events import EventService
 
 router = APIRouter(tags=["events"])
+
+
+def _as_utc(value: datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
 
 
 @router.post(
@@ -35,6 +46,36 @@ def list_events(
     clock: Clock = Depends(get_clock),
 ) -> list[EventPublic]:
     return EventService(db, clock).list_upcoming()
+
+
+@router.get("/api/events/search", response_model=list[EventPublic])
+def search_events(
+    q: str | None = None,
+    venue: str | None = None,
+    category: Category | None = None,
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
+    min_price: int | None = Query(default=None, ge=0),
+    max_price: int | None = Query(default=None, ge=0),
+    db: Session = Depends(get_db),
+    user=Depends(get_current_user),
+    clock: Clock = Depends(get_clock),
+) -> list[EventPublic]:
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise AppError("INVALID_PRICE_RANGE", "min_price cannot exceed max_price", 422)
+    start = _as_utc(date_from)
+    end = _as_utc(date_to)
+    if start is not None and end is not None and start > end:
+        raise AppError("INVALID_DATE_RANGE", "date_from cannot be after date_to", 422)
+    return EventService(db, clock).search(
+        q=q,
+        venue=venue,
+        category=category,
+        date_from=start,
+        date_to=end,
+        min_price=min_price,
+        max_price=max_price,
+    )
 
 
 @router.put("/api/events/{event_id}", response_model=EventPublic)
