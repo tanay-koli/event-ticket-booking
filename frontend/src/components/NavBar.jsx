@@ -4,7 +4,9 @@ import { useAuth } from "../context/AuthContext";
 
 const navLinkClass = ({ isActive }) =>
   `rounded-full px-4 py-2 text-sm font-medium transition ${
-    isActive ? "bg-ink text-white" : "text-muted hover:text-ink"
+    isActive
+      ? "bg-white text-[#0B1745] shadow-sm"
+      : "text-white/80 hover:bg-white/10 hover:text-white"
   }`;
 
 export default function NavBar() {
@@ -17,16 +19,19 @@ export default function NavBar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-ink/5 bg-bg/80 backdrop-blur">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-gradient-to-r from-[#0D1D5C] via-[#1B3FB5] to-[#112673] backdrop-blur">
+      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5">
         <Link
           to="/"
-          className="font-display text-xl font-semibold tracking-tight"
+          className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-tight text-white"
         >
-          Tixly
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white text-sm font-bold text-[#1B3FB5] shadow-sm">
+            T
+          </span>
+          <span>tixly</span>
         </Link>
 
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1.5">
           {isAuthenticated ? (
             <>
               <NavLink to="/" className={navLinkClass} end>
@@ -43,13 +48,13 @@ export default function NavBar() {
                   Admin
                 </NavLink>
               )}
-              <span className="ml-3 hidden text-sm text-muted sm:inline">
+              <span className="ml-2 hidden rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-white/90 sm:inline-flex">
                 {user?.name}
               </span>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="ml-2 rounded-full border border-ink/10 px-4 py-2 text-sm font-medium text-ink transition hover:bg-lavender-100"
+                className="ml-1 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/20"
               >
                 Log out
               </button>
@@ -61,7 +66,7 @@ export default function NavBar() {
               </NavLink>
               <NavLink
                 to="/register"
-                className="ml-1 rounded-full bg-ink px-5 py-2 text-sm font-semibold text-white transition hover:bg-ink/90"
+                className="ml-1 rounded-full bg-white px-5 py-2 text-sm font-semibold text-[#112673] transition hover:bg-white/90"
               >
                 Sign up
               </NavLink>

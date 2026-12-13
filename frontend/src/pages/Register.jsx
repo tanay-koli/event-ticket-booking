@@ -29,16 +29,19 @@ export default function Register() {
 
   return (
     <main className="mx-auto flex min-h-[calc(100vh-81px)] max-w-md flex-col justify-center px-4 py-12">
-      <h1 className="font-display text-4xl font-semibold tracking-tight">
+      <p className="text-xs font-semibold uppercase tracking-widest text-royal-400">
+        Join Tixly
+      </p>
+      <h1 className="mt-1 font-display text-4xl font-bold tracking-tight text-ink">
         Create your account
       </h1>
-      <p className="mt-2 text-muted">
-        Book tickets to the events you love in a few clicks.
+      <p className="mt-2 text-sm text-muted">
+        Book tiered tickets to live concerts, sports, and theatre in seconds.
       </p>
 
-      <form onSubmit={handleSubmit} className="card mt-8 space-y-4">
+      <form onSubmit={handleSubmit} className="card mt-7 space-y-4">
         {error && (
-          <p className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">
+          <p className="rounded-2xl border border-danger/30 bg-danger/15 px-4 py-3 text-sm text-rose-200">
             {error}
           </p>
         )}
@@ -93,7 +96,7 @@ export default function Register() {
 
       <p className="mt-6 text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link to="/login" className="font-semibold text-ink underline">
+        <Link to="/login" className="font-semibold text-royal-400 underline">
           Log in
         </Link>
       </p>

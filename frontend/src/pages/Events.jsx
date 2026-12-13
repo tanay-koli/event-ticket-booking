@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { listEvents, searchEvents } from "../api/events";
 import BookingDialog from "../components/BookingDialog";
@@ -18,42 +18,26 @@ const EMPTY_FILTERS = {
 
 export default function Events() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialCategory = searchParams.get("category") ?? "";
+
   const [events, setEvents] = useState([]);
   const [selected, setSelected] = useState(null);
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [filters, setFilters] = useState({
+    ...EMPTY_FILTERS,
+    category: initialCategory,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [filtered, setFiltered] = useState(false);
+  const [filtered, setFiltered] = useState(Boolean(initialCategory));
 
-  const loadUpcoming = useCallback(async () => {
+  const runLoad = useCallback(async (activeFilters) => {
     setLoading(true);
     setError("");
     try {
-      setEvents(await listEvents());
-      setFiltered(false);
-    } catch (err) {
-      setError(err.message);
-      setEvents([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadUpcoming();
-  }, [loadUpcoming]);
-
-  const update = (key) => (event) =>
-    setFilters((current) => ({ ...current, [key]: event.target.value }));
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setLoading(true);
-    setError("");
-    try {
-      const hasFilters = Object.values(filters).some((value) => value !== "");
+      const hasFilters = Object.values(activeFilters).some((v) => v !== "");
       if (hasFilters) {
-        setEvents(await searchEvents(filters));
+        setEvents(await searchEvents(activeFilters));
         setFiltered(true);
       } else {
         setEvents(await listEvents());
@@ -65,23 +49,85 @@ export default function Events() {
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    const urlCategory = searchParams.get("category") ?? "";
+    const next = { ...EMPTY_FILTERS, category: urlCategory };
+    setFilters(next);
+    runLoad(next);
+  }, [searchParams, runLoad]);
+
+  const update = (key) => (event) =>
+    setFilters((current) => ({ ...current, [key]: event.target.value }));
+
+  const handleCategoryPill = (categoryValue) => {
+    const next = { ...filters, category: categoryValue };
+    setFilters(next);
+    if (categoryValue) {
+      setSearchParams({ category: categoryValue });
+    } else {
+      setSearchParams({});
+    }
+    runLoad(next);
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    runLoad(filters);
   };
 
   const handleReset = () => {
     setFilters(EMPTY_FILTERS);
-    loadUpcoming();
+    setSearchParams({});
+    runLoad(EMPTY_FILTERS);
   };
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="font-display text-4xl font-semibold tracking-tight">
-        Events
-      </h1>
-      <p className="mt-2 text-muted">
-        Find something worth leaving the house for.
-      </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-royal-400">
+            Live box office
+          </p>
+          <h1 className="mt-1 font-display text-4xl font-bold tracking-tight text-ink">
+            All events
+          </h1>
+          <p className="mt-1.5 text-sm text-muted">
+            Search by keyword, city/venue, category, date range, or ticket price.
+          </p>
+        </div>
 
-      <form onSubmit={handleSubmit} className="card mt-8 space-y-4">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => handleCategoryPill("")}
+            className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+              filters.category === ""
+                ? "bg-royal-500 text-white"
+                : "border border-white/10 bg-surface text-muted hover:text-ink"
+            }`}
+          >
+            All
+          </button>
+          {CATEGORY_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => handleCategoryPill(option.value)}
+              className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
+                filters.category === option.value
+                  ? "bg-royal-500 text-white"
+                  : "border border-white/10 bg-surface text-muted hover:text-ink"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <form onSubmit={handleSubmit} className="card mt-7 space-y-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2">
             <label className="label" htmlFor="q">
@@ -91,20 +137,20 @@ export default function Events() {
               id="q"
               type="text"
               className="input"
-              placeholder="Event name, keyword…"
+              placeholder="Artist, summit, match or show…"
               value={filters.q}
               onChange={update("q")}
             />
           </div>
           <div className="sm:col-span-2">
             <label className="label" htmlFor="venue">
-              Venue
+              Venue / City
             </label>
             <input
               id="venue"
               type="text"
               className="input"
-              placeholder="Any venue"
+              placeholder="Bengaluru, Mumbai, Delhi…"
               value={filters.venue}
               onChange={update("venue")}
             />
@@ -197,7 +243,7 @@ export default function Events() {
       </form>
 
       {error && (
-        <p className="mt-6 rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">
+        <p className="mt-6 rounded-2xl border border-danger/30 bg-danger/15 px-4 py-3 text-sm text-rose-200">
           {error}
         </p>
       )}
@@ -220,11 +266,15 @@ export default function Events() {
           <>
             <p className="mb-4 text-sm text-muted">
               {events.length} event{events.length === 1 ? "" : "s"}
-              {filtered ? " found" : " upcoming"}
+              {filtered ? " matched" : " upcoming"}
             </p>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 md:grid-cols-2">
               {events.map((event) => (
-                <EventCard key={event.id} event={event} onBook={setSelected} />
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  onBook={setSelected}
+                />
               ))}
             </div>
           </>

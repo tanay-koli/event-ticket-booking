@@ -12,9 +12,10 @@ export function deleteEvent(eventId) {
   return apiFetch(`/api/events/${eventId}`, { method: "DELETE" });
 }
 
-export function addSeats(eventId, seats) {
+export function addSeats(eventId, seats, tierId = null) {
+  const body = tierId ? { seats, tier_id: tierId } : { seats };
   return apiFetch(`/api/events/${eventId}/add-seats`, {
     method: "POST",
-    body: { seats },
+    body,
   });
 }

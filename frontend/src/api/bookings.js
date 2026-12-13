@@ -1,9 +1,10 @@
 import { apiFetch } from "./client";
 
-export function bookEvent(eventId, tickets) {
+export function bookEvent(eventId, tickets, tierId = null) {
+  const body = tierId ? { tickets, tier_id: tierId } : { tickets };
   return apiFetch(`/api/events/${eventId}/book`, {
     method: "POST",
-    body: { tickets },
+    body,
   });
 }
 

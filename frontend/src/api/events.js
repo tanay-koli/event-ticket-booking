@@ -18,8 +18,8 @@ export function searchEvents(filters = {}) {
   if (q && q.trim()) params.set("q", q.trim());
   if (venue && venue.trim()) params.set("venue", venue.trim());
   if (category) params.set("category", category);
-  if (dateFrom) params.set("date_from", new Date(dateFrom).toISOString());
-  if (dateTo) params.set("date_to", new Date(dateTo).toISOString());
+  if (dateFrom) params.set("date_from", new Date(`${dateFrom}T00:00:00`).toISOString());
+  if (dateTo) params.set("date_to", new Date(`${dateTo}T23:59:59.999`).toISOString());
 
   const min = toPaise(minPrice);
   const max = toPaise(maxPrice);
