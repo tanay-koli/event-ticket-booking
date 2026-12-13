@@ -51,8 +51,27 @@ frontend/
 docs/
   plan.md           design and implementation plan
   test-report.md    test suite and coverage report
+  screenshots/      UI screenshots referenced below
 prompts/            raw AI chat history exports for all assessment sessions
 ```
+
+## Screenshots
+
+### Home Dashboard
+![Home dashboard](docs/screenshots/home-dashboard.png)
+
+### Events & Search Filters
+![Events browsing and search](docs/screenshots/events-search.png)
+
+### Ticket Tier Selector & Interactive Venue Map
+![Booking dialog with ticket tiers and venue map](docs/screenshots/booking-dialog.png)
+
+### My Bookings
+![My Bookings page](docs/screenshots/my-bookings.png)
+
+### Admin Console — Create Event & Tier Inventory
+![Admin create event form](docs/screenshots/admin-create.png)
+![Admin event and tier inventory](docs/screenshots/admin-inventory.png)
 
 ## Getting started
 
