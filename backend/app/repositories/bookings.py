@@ -5,7 +5,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.models import Booking
+from app.models import Booking, Event
 
 
 class BookingRepository:
@@ -18,7 +18,7 @@ class BookingRepository:
     def list_by_user(self, user_id: int) -> list[Booking]:
         stmt = (
             select(Booking)
-            .options(selectinload(Booking.event))
+            .options(selectinload(Booking.event).selectinload(Event.tiers))
             .where(Booking.user_id == user_id)
             .order_by(Booking.booked_at.desc(), Booking.id.desc())
         )

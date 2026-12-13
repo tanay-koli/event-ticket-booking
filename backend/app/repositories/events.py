@@ -5,9 +5,9 @@ from __future__ import annotations
 from datetime import datetime
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from app.models import Booking, Event
+from app.models import Booking, Event, EventTier
 
 
 class EventRepository:
@@ -15,14 +15,40 @@ class EventRepository:
         self.db = db
 
     def get_by_id(self, event_id: int) -> Event | None:
-        return self.db.get(Event, event_id)
+        stmt = (
+            select(Event)
+            .options(selectinload(Event.tiers))
+            .where(Event.id == event_id)
+        )
+        return self.db.scalar(stmt)
 
     def get_by_code(self, code: str) -> Event | None:
         return self.db.scalar(select(Event).where(Event.code == code))
 
+    def get_tier_by_id(self, event_id: int, tier_id: int) -> EventTier | None:
+        stmt = select(EventTier).where(
+            EventTier.id == tier_id, EventTier.event_id == event_id
+        )
+        return self.db.scalar(stmt)
+
+    def get_default_tier(self, event_id: int) -> EventTier | None:
+        available = self.db.scalar(
+            select(EventTier)
+            .where(EventTier.event_id == event_id, EventTier.seats_available > 0)
+            .order_by(EventTier.price.asc(), EventTier.sort_order.asc(), EventTier.id.asc())
+        )
+        if available is not None:
+            return available
+        return self.db.scalar(
+            select(EventTier)
+            .where(EventTier.event_id == event_id)
+            .order_by(EventTier.sort_order.asc(), EventTier.price.asc(), EventTier.id.asc())
+        )
+
     def list_upcoming(self, now: datetime) -> list[Event]:
         stmt = (
             select(Event)
+            .options(selectinload(Event.tiers))
             .where(Event.starts_at > now)
             .order_by(Event.starts_at.asc(), Event.id.asc())
         )
@@ -39,7 +65,7 @@ class EventRepository:
         min_price: int | None = None,
         max_price: int | None = None,
     ) -> list[Event]:
-        stmt = select(Event)
+        stmt = select(Event).options(selectinload(Event.tiers))
         if q:
             stmt = stmt.where(Event.name.ilike(f"%{q}%"))
         if venue:

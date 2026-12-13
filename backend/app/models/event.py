@@ -13,6 +13,7 @@ from app.database import Base
 
 if TYPE_CHECKING:  # pragma: no cover
     from app.models.booking import Booking
+    from app.models.event_tier import EventTier
 
 CATEGORIES = ("concert", "conference", "sports", "theatre")
 
@@ -47,8 +48,14 @@ class Event(Base):
     ticket_price: Mapped[int] = mapped_column(Integer, nullable=False)
     total_seats: Mapped[int] = mapped_column(Integer, nullable=False)
     seats_available: Mapped[int] = mapped_column(Integer, nullable=False)
+    image_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
     )
 
+    tiers: Mapped[list["EventTier"]] = relationship(
+        back_populates="event",
+        order_by="EventTier.sort_order, EventTier.price, EventTier.id",
+        cascade="all, delete-orphan",
+    )
     bookings: Mapped[list["Booking"]] = relationship(back_populates="event")

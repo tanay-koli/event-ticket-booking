@@ -1,8 +1,8 @@
 """Booking business rules.
 
-Seat decrement uses a single guarded UPDATE so concurrent bookings can never
-oversell: the row is only touched when enough seats remain and the event has
-not started. The booking insert happens in the same transaction.
+Seat decrement uses guarded UPDATE statements so concurrent bookings can never
+oversell: both the selected tier (if any) and the event row are updated atomically
+in the same transaction before inserting the booking record.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.clock import Clock
 from app.errors import AppError
-from app.models import Booking, Event, User
+from app.models import Booking, Event, EventTier, User
 from app.repositories.bookings import BookingRepository
 from app.repositories.events import EventRepository
 from app.schemas.booking import BookingCreate
@@ -35,13 +35,43 @@ class BookingService:
         self.bookings = BookingRepository(db)
         self.events = EventRepository(db)
 
+    def _resolve_tier(self, event: Event, tier_id: int | None) -> EventTier | None:
+        if tier_id is not None:
+            tier = self.events.get_tier_by_id(event.id, tier_id)
+            if tier is None:
+                raise AppError("TIER_NOT_FOUND", "Ticket tier not found", 404)
+            return tier
+        if event.tiers:
+            return self.events.get_default_tier(event.id)
+        return None
+
     def book(self, user: User, event_id: int, data: BookingCreate) -> Booking:
         event = self.events.get_by_id(event_id)
         if event is None:
             raise AppError("EVENT_NOT_FOUND", "Event not found", 404)
 
+        tier = self._resolve_tier(event, data.tier_id)
         now = self.clock.now()
-        unit_price = event.ticket_price
+        unit_price = tier.price if tier is not None else event.ticket_price
+
+        if tier is not None:
+            tier_res = self.db.execute(
+                update(EventTier)
+                .where(
+                    EventTier.id == tier.id,
+                    EventTier.event_id == event_id,
+                    EventTier.seats_available >= data.tickets,
+                )
+                .values(seats_available=EventTier.seats_available - data.tickets)
+                .execution_options(synchronize_session=False)
+            )
+            if tier_res.rowcount == 0:
+                self.db.rollback()
+                raise AppError(
+                    "EVENT_UNAVAILABLE",
+                    "Not enough seats available in this tier",
+                    409,
+                )
 
         result = self.db.execute(
             update(Event)
@@ -64,6 +94,8 @@ class BookingService:
         booking = Booking(
             user_id=user.id,
             event_id=event_id,
+            tier_id=tier.id if tier is not None else None,
+            tier_name=tier.name if tier is not None else None,
             tickets=data.tickets,
             unit_price=unit_price,
             total_price=unit_price * data.tickets,
@@ -114,6 +146,23 @@ class BookingService:
             raise AppError(
                 "BOOKING_ALREADY_CANCELLED", "Booking is already cancelled", 409
             )
+
+        if booking.tier_id is not None:
+            tier_restored = self.db.execute(
+                update(EventTier)
+                .where(
+                    EventTier.id == booking.tier_id,
+                    EventTier.seats_available + booking.tickets
+                    <= EventTier.total_seats,
+                )
+                .values(seats_available=EventTier.seats_available + booking.tickets)
+                .execution_options(synchronize_session=False)
+            )
+            if tier_restored.rowcount == 0:
+                self.db.rollback()
+                raise AppError(
+                    "SEAT_RESTORE_FAILED", "Could not restore tier seats", 409
+                )
 
         restored = self.db.execute(
             update(Event)

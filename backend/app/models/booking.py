@@ -44,6 +44,10 @@ class Booking(Base):
     event_id: Mapped[int] = mapped_column(
         ForeignKey("events.id"), nullable=False, index=True
     )
+    tier_id: Mapped[int | None] = mapped_column(
+        ForeignKey("event_tiers.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    tier_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
     tickets: Mapped[int] = mapped_column(Integer, nullable=False)
     unit_price: Mapped[int] = mapped_column(Integer, nullable=False)
     total_price: Mapped[int] = mapped_column(Integer, nullable=False)

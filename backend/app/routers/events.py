@@ -95,7 +95,7 @@ def add_seats(
     admin=Depends(require_admin),
     clock: Clock = Depends(get_clock),
 ) -> EventPublic:
-    return EventService(db, clock).add_seats(event_id, data.seats)
+    return EventService(db, clock).add_seats(event_id, data.seats, data.tier_id)
 
 
 @router.put("/api/events/{event_id}", response_model=EventPublic)
